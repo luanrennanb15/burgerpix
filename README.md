@@ -4,7 +4,11 @@ Aplicação full stack de pedidos para uma hamburgueria, com pagamento via **Pix
 
 O cliente monta a comanda no cardápio, cria uma conta, fecha o pedido e recebe um Pix (QR Code e "copia e cola"). A tela do pedido acompanha o status do pagamento em tempo real e mostra o histórico de cada mudança.
 
-> **Link da aplicação hospedada:** _ainda não publicada_ (veja [Deploy](#deploy)).
+> **Aplicação no ar:** https://burgerpix-web.onrender.com
+>
+> **API (Swagger):** https://burgerpix-api.onrender.com/swagger
+>
+> Hospedada no plano gratuito do Render: depois de 15 minutos sem acesso a API "dorme", e o primeiro acesso seguinte pode levar cerca de 1 minuto.
 
 ---
 
@@ -352,7 +356,17 @@ cd frontend && npm test       # Vitest
 
 ## Deploy
 
-O repositório tem um **Blueprint do Render** (`render.yaml`) que cria o PostgreSQL, a API (Docker) e o front (site estático):
+A aplicação está publicada no Render, a partir da branch `main`:
+
+| Serviço | Endereço |
+|---|---|
+| Site | https://burgerpix-web.onrender.com |
+| API / Swagger | https://burgerpix-api.onrender.com/swagger |
+| Health check | https://burgerpix-api.onrender.com/health |
+
+O banco PostgreSQL gratuito do Render expira 30 dias após a criação (criado em 30/11/2026).
+
+Para publicar a sua própria cópia, o repositório tem um **Blueprint do Render** (`render.yaml`) que cria o PostgreSQL, a API (Docker) e o front (site estático):
 
 1. No Render: **New > Blueprint** e selecione este repositório.
 2. Preencha as variáveis pedidas: `Gateway__Token`; `Cors__Origins` (URL do front, ex.: `https://burgerpix-web.onrender.com`); `VITE_API_URL` no front (URL da API); e, opcionalmente, `Gateway__WebhookPublicUrl`.
@@ -389,13 +403,17 @@ Conforme pedido no desafio, segue como a IA foi usada.
 
 **Revisão, validação e testes feitos por mim**
 
-<!-- TODO (Luan): substitua esta lista pelo que você realmente fez. Exemplos abaixo. -->
-- [ ] Li e revisei todo o código gerado, arquivo por arquivo, e ajustei o que não entendia até entender.
-- [ ] Rodei `dotnet build`, `dotnet test` e `npm test` na minha máquina.
-- [ ] Testei o fluxo completo com o meu token de staging: criar pedido, aprovar, recusar, expirar, gerar novo Pix e cancelar.
+<!-- Luan: revise esta lista antes de entregar e deixe marcado só o que você realmente fez. -->
+- [x] Compilei o back-end na minha máquina (`dotnet build`) e, com ajuda da IA, corrigi os avisos de pacotes com vulnerabilidade conhecida atualizando as dependências.
+- [x] Rodei os testes automatizados do back-end (`dotnet test`): 61 testes passando.
+- [x] Gerei a migration do banco com `dotnet ef migrations add`.
+- [x] Subi a aplicação inteira com Docker Compose e conferi os logs da API.
+- [x] Testei o fluxo no navegador com o meu token de staging: criar pedido, ver o QR Code do Pix e cancelar pedido.
+- [x] Publiquei no Render e testei em produção: criar Pix, aprovar, recusar, expirar e consultar o status no gateway (confirmado nos logs da API).
+- [x] Rodei os testes do front-end (`npm test`): 20 testes passando.
+- [x] Testei o layout e o fluxo de pedido no celular, na versão publicada.
+- [ ] Li e revisei todo o código gerado, arquivo por arquivo.
 - [ ] Testei o webhook com o script `simular-webhook.ps1`, inclusive com assinatura inválida.
-- [ ] Conferi no banco (tabelas `payments` e `payment_events`) que o histórico era gravado corretamente.
-- [ ] Testei o layout no celular.
 
 ## Licença
 
