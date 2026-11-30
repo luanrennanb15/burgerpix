@@ -4,7 +4,6 @@ import type {
   AuthResponse,
   CreateOrderInput,
   LoginInput,
-  OperatorPayment,
   Order,
   OrderSummary,
   Paged,
@@ -31,11 +30,7 @@ export const api = {
   retryPayment: (orderId: string) => request<Order>(`/api/orders/${id(orderId)}/payments`, { method: 'POST' }),
   cancelOrder: (orderId: string) => request<Order>(`/api/orders/${id(orderId)}/cancel`, { method: 'POST' }),
 
-  // Painel do operador (a API devolve 403 para clientes)
-  operatorPayments: (onlyPending: boolean) =>
-    request<OperatorPayment[]>(`/api/operator/payments${onlyPending ? '?status=pending' : ''}`),
-  operatorSimulate: (paymentId: string, action: SimulationAction) =>
-    request<Payment>(`/api/operator/payments/${id(paymentId)}/simulate`, { method: 'POST', body: { action } }),
-  operatorSync: (paymentId: string) =>
-    request<Payment>(`/api/operator/payments/${id(paymentId)}/sync`, { method: 'POST' }),
+  syncPayment: (paymentId: string) => request<Payment>(`/api/payments/${id(paymentId)}?sync=true`),
+  simulatePayment: (paymentId: string, action: SimulationAction) =>
+    request<Payment>(`/api/payments/${id(paymentId)}/simulate`, { method: 'POST', body: { action } }),
 }

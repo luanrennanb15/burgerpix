@@ -5,7 +5,6 @@ import { Header } from './components/Header'
 import { LoginPage, RegisterPage } from './pages/AuthPages'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { MenuPage } from './pages/MenuPage'
-import { OperatorPage } from './pages/OperatorPage'
 import { OrderPage } from './pages/OrderPage'
 import { OrdersPage } from './pages/OrdersPage'
 
@@ -53,14 +52,6 @@ export function App() {
           element={
             <ProtectedRoute>
               <OrderPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="operador"
-          element={
-            <ProtectedRoute requiredRole="operator">
-              <OperatorPage />
             </ProtectedRoute>
           }
         />

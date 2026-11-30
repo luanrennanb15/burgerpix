@@ -1,15 +1,5 @@
 namespace BurgerPix.Api.Domain;
 
-/// <summary>Papel do usuário: define o que ele pode fazer na API.</summary>
-public enum UserRole
-{
-    /// <summary>Cliente: faz pedidos e acompanha os próprios pagamentos.</summary>
-    Customer = 1,
-
-    /// <summary>Operador: acessa o painel que simula as respostas do gateway (ambiente de testes).</summary>
-    Operator = 2,
-}
-
 public enum ProductCategory
 {
     Burger = 1,

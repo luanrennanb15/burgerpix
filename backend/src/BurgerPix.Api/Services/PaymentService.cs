@@ -103,71 +103,27 @@ public sealed class PaymentService(
     public async Task<PaymentResponse> GetAsync(Guid userId, Guid paymentId, bool syncWithGateway, CancellationToken cancellationToken)
     {
         var payment = await LoadForUserAsync(userId, paymentId, cancellationToken);
-        if (syncWithGateway)
+
+        if (syncWithGateway && payment is { Status: PaymentStatus.Pending, GatewayId: not null })
         {
-            await SyncWithGatewayAsync(payment, cancellationToken);
+            var charge = await gateway.GetChargeAsync(payment.GatewayId, cancellationToken);
+            var result = payment.ChangeStatus(charge.Status, PaymentEventSource.Gateway, time.GetUtcNow(),
+                $"Consulta ao gateway retornou '{charge.RawStatus}'");
+            if (result == StatusChangeResult.Changed)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
         }
 
         return payment.ToResponse();
-    }
-
-    /// <summary>Lista pagamentos de todos os clientes para o painel do operador (mais recentes primeiro).</summary>
-    public async Task<IReadOnlyList<OperatorPaymentResponse>> ListForOperatorAsync(
-        PaymentStatus? status,
-        CancellationToken cancellationToken)
-    {
-        var query = db.Payments.AsNoTracking();
-        if (status is not null)
-        {
-            query = query.Where(p => p.Status == status);
-        }
-
-        return await query
-            .OrderByDescending(p => p.CreatedAt)
-            .Take(50)
-            .Select(p => new OperatorPaymentResponse(
-                p.Id,
-                p.OrderId,
-                p.Order!.Code,
-                p.Order.CustomerName,
-                p.Amount,
-                p.Status,
-                p.GatewayId,
-                p.CreatedAt,
-                p.ExpiresAt))
-            .ToListAsync(cancellationToken);
-    }
-
-    /// <summary>Consulta o gateway (GET /pix/{id}) e aplica o status devolvido, se for uma transição válida.</summary>
-    public async Task<PaymentResponse> SyncForOperatorAsync(Guid paymentId, CancellationToken cancellationToken)
-    {
-        var payment = await LoadAsync(paymentId, cancellationToken);
-        await SyncWithGatewayAsync(payment, cancellationToken);
-        return payment.ToResponse();
-    }
-
-    private async Task SyncWithGatewayAsync(Payment payment, CancellationToken cancellationToken)
-    {
-        if (payment is not { Status: PaymentStatus.Pending, GatewayId: not null })
-        {
-            return;
-        }
-
-        var charge = await gateway.GetChargeAsync(payment.GatewayId, cancellationToken);
-        var result = payment.ChangeStatus(charge.Status, PaymentEventSource.Gateway, time.GetUtcNow(),
-            $"Consulta ao gateway retornou '{charge.RawStatus}'");
-        if (result == StatusChangeResult.Changed)
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
     }
 
     /// <summary>
     /// Pede ao gateway (staging) para aprovar, recusar ou expirar a cobrança e aplica o status devolvido.
-    /// Faz o papel do banco/cliente pagando, já que o Pix de staging não pode ser pago de verdade.
-    /// Só operadores chegam aqui (a regra de permissão fica no controller).
+    /// É o que permite testar o fluxo completo, já que o Pix de staging não pode ser pago de verdade.
     /// </summary>
     public async Task<PaymentResponse> SimulateAsync(
+        Guid userId,
         Guid paymentId,
         SimulationAction action,
         CancellationToken cancellationToken)
@@ -177,7 +133,7 @@ public sealed class PaymentService(
             throw new FeatureDisabledException("A simulação de pagamento está desativada neste ambiente.");
         }
 
-        var payment = await LoadAsync(paymentId, cancellationToken);
+        var payment = await LoadForUserAsync(userId, paymentId, cancellationToken);
         if (payment.Status != PaymentStatus.Pending)
         {
             throw new BusinessRuleException("Só é possível simular pagamentos pendentes.");
@@ -311,13 +267,6 @@ public sealed class PaymentService(
 
         return expired;
     }
-
-    private async Task<Payment> LoadAsync(Guid paymentId, CancellationToken cancellationToken) =>
-        await db.Payments
-            .Include(p => p.Order)
-            .Include(p => p.Events)
-            .SingleOrDefaultAsync(p => p.Id == paymentId, cancellationToken)
-        ?? throw new NotFoundException("Pagamento não encontrado.");
 
     private async Task<Payment> LoadForUserAsync(Guid userId, Guid paymentId, CancellationToken cancellationToken) =>
         await db.Payments

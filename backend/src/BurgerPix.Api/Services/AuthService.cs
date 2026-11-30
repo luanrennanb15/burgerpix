@@ -64,41 +64,19 @@ public sealed class AuthService(
             throw new AuthException(InvalidCredentials, StatusCodes.Status401Unauthorized);
         }
 
-        var now = time.GetUtcNow();
-        if (user.IsLockedOut(now))
-        {
-            throw LockedOut(user, now);
-        }
-
         var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (result == PasswordVerificationResult.Failed)
         {
-            // Bloqueio por conta: protege contra quem testa várias senhas trocando de IP
-            // (o limite por IP, no rate limiting, não pega esse caso).
-            var justLocked = user.RegisterFailedLogin(now);
-            await db.SaveChangesAsync(cancellationToken);
-            throw justLocked
-                ? LockedOut(user, now)
-                : new AuthException(InvalidCredentials, StatusCodes.Status401Unauthorized);
+            throw new AuthException(InvalidCredentials, StatusCodes.Status401Unauthorized);
         }
 
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
-            // Hash antigo (ex.: gerado com menos iterações): regrava com a configuração atual.
             user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
+            await db.SaveChangesAsync(cancellationToken);
         }
 
-        user.RegisterSuccessfulLogin();
-        await db.SaveChangesAsync(cancellationToken);
         return CreateResponse(user);
-    }
-
-    private static AuthException LockedOut(User user, DateTimeOffset now)
-    {
-        var minutes = Math.Max(1, (int)Math.Ceiling((user.LockoutEndsAt!.Value - now).TotalMinutes));
-        return new AuthException(
-            $"Muitas tentativas de login com senha errada. Por segurança, a conta foi bloqueada. Tente de novo em {minutes} minuto(s).",
-            StatusCodes.Status423Locked);
     }
 
     public async Task<UserResponse> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken)

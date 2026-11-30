@@ -44,7 +44,6 @@ builder.Services.AddOptions<PaymentOptions>()
     .Bind(builder.Configuration.GetSection(PaymentOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
-builder.Services.Configure<OperatorOptions>(builder.Configuration.GetSection(OperatorOptions.SectionName));
 
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -76,7 +75,6 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30),
             NameClaimType = "name",
-            RoleClaimType = AuthPolicies.RoleClaim,
         };
 
         // Responde 401 no mesmo formato (ProblemDetails) dos outros erros da API.
@@ -98,31 +96,11 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                     },
                 });
             },
-            OnForbidden = async context =>
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                var problems = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
-                await problems.WriteAsync(new ProblemDetailsContext
-                {
-                    HttpContext = context.HttpContext,
-                    ProblemDetails = new ProblemDetails
-                    {
-                        Status = StatusCodes.Status403Forbidden,
-                        Title = "Acesso negado",
-                        Detail = "Você não tem permissão para fazer isso.",
-                    },
-                });
-            },
         };
     });
-builder.Services.AddAuthorization(options =>
-    options.AddPolicy(AuthPolicies.Operator, policy =>
-        policy.RequireAuthenticatedUser().RequireRole(AuthPolicies.RoleName(UserRole.Operator))));
+builder.Services.AddAuthorization();
 
 // ---------- Serviços da aplicação ----------
-// Hash de senha: PBKDF2-HMAC-SHA512 (padrão do Identity) com 210 mil iterações,
-// o mínimo recomendado hoje pela OWASP para SHA-512 (o padrão do .NET é 100 mil).
-builder.Services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
