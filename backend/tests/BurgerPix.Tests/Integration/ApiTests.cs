@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -6,6 +7,7 @@ using BurgerPix.Api.Contracts;
 using BurgerPix.Api.Domain;
 using BurgerPix.Api.Gateway;
 using BurgerPix.Api.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BurgerPix.Tests.Integration;
@@ -39,6 +41,71 @@ public class AuthAndMenuTests(BurgerPixApiFactory factory) : IClassFixture<Burge
         client.DefaultRequestHeaders.Authorization = new("Bearer", auth!.Token);
         var me = await client.GetFromJsonAsync<UserResponse>("/api/auth/me", BurgerPixApiFactory.Json);
         Assert.Equal(email, me!.Email);
+        Assert.Equal(UserRole.Customer, me.Role);
+    }
+
+    [Fact]
+    public async Task Account_is_locked_after_five_wrong_passwords()
+    {
+        var client = factory.CreateClient();
+        var email = $"trava-{Guid.NewGuid():N}@teste.com";
+        await client.PostAsJsonAsync("/api/auth/register", new { name = "Teste", email, password = "certa1234" });
+
+        for (var attempt = 1; attempt <= 4; attempt++)
+        {
+            var wrong = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "errada123" });
+            Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+        }
+
+        var fifth = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "errada123" });
+        Assert.Equal(HttpStatusCode.Locked, fifth.StatusCode);
+
+        // Bloqueada: nem a senha certa entra.
+        var correctWhileLocked = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "certa1234" });
+        Assert.Equal(HttpStatusCode.Locked, correctWhileLocked.StatusCode);
+
+        factory.Clock.Advance(TimeSpan.FromMinutes(16));
+        try
+        {
+            var afterLockout = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "certa1234" });
+            Assert.Equal(HttpStatusCode.OK, afterLockout.StatusCode);
+        }
+        finally
+        {
+            factory.Clock.Advance(TimeSpan.FromMinutes(-16));
+        }
+    }
+
+    [Fact]
+    public async Task Successful_login_resets_failed_attempts()
+    {
+        var client = factory.CreateClient();
+        var email = $"reset-{Guid.NewGuid():N}@teste.com";
+        await client.PostAsJsonAsync("/api/auth/register", new { name = "Teste", email, password = "certa1234" });
+
+        for (var round = 0; round < 2; round++)
+        {
+            for (var attempt = 0; attempt < 4; attempt++)
+            {
+                await client.PostAsJsonAsync("/api/auth/login", new { email, password = "errada123" });
+            }
+
+            var ok = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "certa1234" });
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Passwords_are_hashed_with_210k_pbkdf2_iterations()
+    {
+        using var scope = factory.Services.CreateScope();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+
+        var hash = Convert.FromBase64String(hasher.HashPassword(new User(), "qualquer1234"));
+
+        // Formato do Identity v3: [0x01][algoritmo: 4 bytes][iterações: 4 bytes big-endian]...
+        Assert.Equal(0x01, hash[0]);
+        Assert.Equal(210_000, BinaryPrimitives.ReadInt32BigEndian(hash.AsSpan(5, 4)));
     }
 
     [Fact]
@@ -193,13 +260,14 @@ public class OrderAndPaymentTests(BurgerPixApiFactory factory) : IClassFixture<B
     }
 
     [Fact]
-    public async Task Simulated_approval_pays_order_and_cannot_be_repeated()
+    public async Task Operator_approval_pays_order_and_cannot_be_repeated()
     {
         var client = await factory.CreateAuthenticatedClientAsync();
+        var operatorClient = await factory.CreateOperatorClientAsync();
         var order = await CreateOrderAsync(client);
         var paymentId = order.CurrentPayment!.Id;
 
-        var approve = await client.PostAsJsonAsync($"/api/payments/{paymentId}/simulate", new { action = "approve" });
+        var approve = await operatorClient.PostAsJsonAsync($"/api/operator/payments/{paymentId}/simulate", new { action = "approve" });
         Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
         var payment = await approve.Content.ReadFromJsonAsync<PaymentResponse>(BurgerPixApiFactory.Json);
         Assert.Equal(PaymentStatus.Approved, payment!.Status);
@@ -210,17 +278,18 @@ public class OrderAndPaymentTests(BurgerPixApiFactory factory) : IClassFixture<B
         Assert.Equal(OrderStatus.Paid, updated!.Status);
         Assert.False(updated.CanCancel);
 
-        var again = await client.PostAsJsonAsync($"/api/payments/{paymentId}/simulate", new { action = "decline" });
+        var again = await operatorClient.PostAsJsonAsync($"/api/operator/payments/{paymentId}/simulate", new { action = "decline" });
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
     }
 
     [Fact]
-    public async Task Simulated_decline_allows_new_pix()
+    public async Task Operator_decline_allows_new_pix()
     {
         var client = await factory.CreateAuthenticatedClientAsync();
+        var operatorClient = await factory.CreateOperatorClientAsync();
         var order = await CreateOrderAsync(client);
 
-        await client.PostAsJsonAsync($"/api/payments/{order.CurrentPayment!.Id}/simulate", new { action = "decline" });
+        await operatorClient.PostAsJsonAsync($"/api/operator/payments/{order.CurrentPayment!.Id}/simulate", new { action = "decline" });
 
         var updated = await client.GetFromJsonAsync<OrderResponse>($"/api/orders/{order.Id}", BurgerPixApiFactory.Json);
         Assert.Equal(OrderStatus.PaymentFailed, updated!.Status);
@@ -296,6 +365,87 @@ public class OrderAndPaymentTests(BurgerPixApiFactory factory) : IClassFixture<B
         Assert.Equal(OrderStatus.PaymentFailed, updated!.Status);
         Assert.Equal(PaymentStatus.Expired, updated.CurrentPayment!.Status);
         Assert.True(updated.CanRetryPayment);
+    }
+}
+
+public class PermissionTests(BurgerPixApiFactory factory) : IClassFixture<BurgerPixApiFactory>
+{
+    private static async Task<OrderResponse> CreateOrderAsync(HttpClient client)
+    {
+        var response = await client.PostAsJsonAsync("/api/orders", new
+        {
+            items = new[] { new { productId = 1, quantity = 1 } },
+            customerName = "Cliente",
+            customerPhone = "15999990000",
+            deliveryType = "pickup",
+        });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<OrderResponse>(BurgerPixApiFactory.Json))!;
+    }
+
+    [Fact]
+    public async Task Operator_account_is_created_from_configuration()
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/auth/login",
+            new { email = BurgerPixApiFactory.OperatorEmail, password = BurgerPixApiFactory.OperatorPassword });
+
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>(BurgerPixApiFactory.Json);
+        Assert.Equal(UserRole.Operator, auth!.User.Role);
+    }
+
+    [Fact]
+    public async Task Customer_cannot_approve_payments()
+    {
+        var customer = await factory.CreateAuthenticatedClientAsync();
+        var order = await CreateOrderAsync(customer);
+
+        var list = await customer.GetAsync("/api/operator/payments");
+        var simulate = await customer.PostAsJsonAsync($"/api/operator/payments/{order.CurrentPayment!.Id}/simulate", new { action = "approve" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, list.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, simulate.StatusCode);
+        Assert.Equal("application/problem+json", simulate.Content.Headers.ContentType?.MediaType);
+
+        var unchanged = await customer.GetFromJsonAsync<OrderResponse>($"/api/orders/{order.Id}", BurgerPixApiFactory.Json);
+        Assert.Equal(OrderStatus.AwaitingPayment, unchanged!.Status);
+    }
+
+    [Fact]
+    public async Task Operator_panel_requires_login()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/operator/payments");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Operator_sees_pending_payments_from_all_customers()
+    {
+        var ana = await factory.CreateAuthenticatedClientAsync();
+        var bruno = await factory.CreateAuthenticatedClientAsync();
+        var anaOrder = await CreateOrderAsync(ana);
+        var brunoOrder = await CreateOrderAsync(bruno);
+        var operatorClient = await factory.CreateOperatorClientAsync();
+
+        var pending = await operatorClient.GetFromJsonAsync<List<OperatorPaymentResponse>>("/api/operator/payments?status=pending", BurgerPixApiFactory.Json);
+
+        Assert.Contains(pending!, p => p.Id == anaOrder.CurrentPayment!.Id && p.OrderCode == anaOrder.Code);
+        Assert.Contains(pending!, p => p.Id == brunoOrder.CurrentPayment!.Id);
+        Assert.All(pending!, p => Assert.Equal(PaymentStatus.Pending, p.Status));
+    }
+
+    [Fact]
+    public async Task Operator_can_query_the_gateway()
+    {
+        var customer = await factory.CreateAuthenticatedClientAsync();
+        var order = await CreateOrderAsync(customer);
+        var operatorClient = await factory.CreateOperatorClientAsync();
+
+        var response = await operatorClient.PostAsync($"/api/operator/payments/{order.CurrentPayment!.Id}/sync", null);
+        var payment = await response.Content.ReadFromJsonAsync<PaymentResponse>(BurgerPixApiFactory.Json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(PaymentStatus.Pending, payment!.Status);
     }
 }
 

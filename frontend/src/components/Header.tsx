@@ -27,6 +27,11 @@ export function Header() {
               <NavLink to="/pedidos" className={styles.link}>
                 Meus pedidos
               </NavLink>
+              {user?.role === 'operator' && (
+                <NavLink to="/operador" className={styles.link}>
+                  Painel do operador
+                </NavLink>
+              )}
               <span className={styles.user}>Olá, {firstName}</span>
               <button type="button" className="link-button" onClick={handleSignOut}>
                 Sair

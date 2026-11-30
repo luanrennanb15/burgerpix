@@ -6,7 +6,7 @@ namespace BurgerPix.Api.Services;
 /// <summary>Converte entidades do banco em DTOs de resposta. A API nunca expõe as entidades diretamente.</summary>
 public static class ResponseMapper
 {
-    public static UserResponse ToResponse(this User user) => new(user.Id, user.Name, user.Email);
+    public static UserResponse ToResponse(this User user) => new(user.Id, user.Name, user.Email, user.Role);
 
     public static ProductResponse ToResponse(this Product p) =>
         new(p.Id, p.Name, p.Description, p.Category, p.Price, p.Tag);

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { errorMessage } from '../api/client'
+import type { UserRole } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import type { Tone } from '../lib/status'
 import styles from './common.module.css'
@@ -45,13 +46,27 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   )
 }
 
-export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth()
+/**
+ * Exige login (e, opcionalmente, um papel). Esconder telas no front é só conveniência:
+ * quem garante a permissão de verdade é a API, que responde 401/403.
+ */
+export function ProtectedRoute({ children, requiredRole }: { children: ReactNode; requiredRole?: UserRole }) {
+  const { isAuthenticated, user } = useAuth()
   const location = useLocation()
 
   if (!isAuthenticated) {
     const redirect = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/entrar?redirect=${redirect}`} replace />
+  }
+
+  if (requiredRole && user?.role !== requiredRole) {
+    return (
+      <div className="page">
+        <EmptyState title="Acesso restrito">
+          <p>Esta área é só para operadores da loja.</p>
+        </EmptyState>
+      </div>
+    )
   }
 
   return children
