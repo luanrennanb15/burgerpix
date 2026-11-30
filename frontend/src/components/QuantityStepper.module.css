@@ -1,0 +1,33 @@
+.stepper {
+  display: inline-grid;
+  grid-template-columns: 40px 3ch 40px;
+  align-items: center;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.button {
+  height: 40px;
+  border: 0;
+  background: transparent;
+  font-size: var(--step-1);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--mustard-light);
+}
+
+.button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-align: center;
+}

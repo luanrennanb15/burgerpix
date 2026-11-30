@@ -1,0 +1,215 @@
+.layout {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 60ch);
+  grid-template-areas:
+    'ticket summary'
+    'ticket actions'
+    'ticket sandbox'
+    'ticket history';
+  grid-template-rows: auto auto auto 1fr;
+  gap: 28px 56px;
+  align-items: start;
+}
+
+.summaryArea {
+  grid-area: summary;
+}
+
+.ticketArea {
+  grid-area: ticket;
+  position: sticky;
+  top: 24px;
+}
+
+.actionsArea {
+  grid-area: actions;
+}
+
+.sandboxArea {
+  grid-area: sandbox;
+}
+
+.historyArea {
+  grid-area: history;
+  padding-top: 8px;
+}
+
+.statusBlock {
+  display: grid;
+  gap: 12px;
+}
+
+.statusBlock h1 {
+  font-size: var(--step-4);
+}
+
+.lead {
+  font-size: var(--step-1);
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.confirm {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--ketchup);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+/* Pix dentro da comanda */
+.pix {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.pixTitle {
+  font-family: var(--font-sans);
+  font-size: var(--step-1);
+  font-weight: 900;
+  font-stretch: 115%;
+}
+
+.qr {
+  padding: 10px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.countdown {
+  font-weight: 600;
+}
+
+.countdown[data-urgent='true'] {
+  color: var(--ketchup);
+}
+
+.copyLabel {
+  justify-self: start;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.copyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.copyRow input {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  text-overflow: ellipsis;
+}
+
+.copyRow button {
+  padding: 8px 14px;
+  border: 0;
+  border-left: 2px solid var(--ink);
+  border-radius: 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delivery {
+  font-size: var(--step--1);
+}
+
+/* Painel de simulação: deixa claro que é ferramenta de teste, não parte da experiência real */
+.sandbox {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 3px dashed var(--ink);
+  border-radius: var(--radius);
+}
+
+.sandbox h2 {
+  font-size: var(--step-1);
+  font-stretch: 112%;
+}
+
+.sandbox :global(.link-button) {
+  justify-self: start;
+}
+
+.sandboxButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.history h2 {
+  margin-bottom: 12px;
+  font-size: var(--step-2);
+}
+
+.events {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 9ch minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.eventTime {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  padding-top: 2px;
+}
+
+.eventTitle {
+  font-weight: 800;
+}
+
+.eventDetail {
+  grid-column: 2;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'summary'
+      'ticket'
+      'actions'
+      'sandbox'
+      'history';
+    grid-template-rows: none;
+  }
+
+  .ticketArea {
+    position: static;
+    width: 100%;
+    max-width: 440px;
+    justify-self: center;
+  }
+}

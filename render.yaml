@@ -1,0 +1,45 @@
+# Blueprint do Render (https://render.com/docs/blueprint-spec).
+# No painel: New > Blueprint > selecione este repositório. Depois preencha as variáveis marcadas com "sync: false".
+databases:
+  - name: burgerpix-db
+    plan: free
+    databaseName: burgerpix
+    user: burgerpix
+
+services:
+  - type: web
+    name: burgerpix-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: burgerpix-db
+          property: connectionString
+      - key: Jwt__Secret
+        generateValue: true
+      - key: Gateway__WebhookSecret
+        generateValue: true
+      - key: Gateway__Token
+        sync: false
+      - key: Cors__Origins
+        sync: false # ex.: https://burgerpix-web.onrender.com
+      - key: Gateway__WebhookPublicUrl
+        sync: false # ex.: https://burgerpix-api.onrender.com/api/webhooks/juntosefaz
+
+  - type: web
+    name: burgerpix-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false # ex.: https://burgerpix-api.onrender.com

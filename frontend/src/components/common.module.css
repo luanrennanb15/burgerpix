@@ -1,0 +1,70 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge[data-tone='waiting'] {
+  color: var(--ink);
+}
+
+.badge[data-tone='waiting']::before {
+  background: var(--mustard-deep);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.badge[data-tone='success'] {
+  color: var(--pickle);
+}
+
+.badge[data-tone='danger'] {
+  color: var(--ketchup);
+}
+
+.badge[data-tone='muted'] {
+  color: var(--ink-soft);
+}
+
+.state {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px 0;
+}
+
+.state h2 {
+  font-size: var(--step-2);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0;
+  font-weight: 700;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

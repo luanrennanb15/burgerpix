@@ -1,0 +1,20 @@
+.wrap {
+  display: grid;
+  justify-items: center;
+  padding-top: clamp(16px, 6vh, 64px);
+}
+
+.panel {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.panel h1 {
+  font-size: var(--step-4);
+}
+
+.switch {
+  text-align: center;
+}

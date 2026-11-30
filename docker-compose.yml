@@ -1,0 +1,42 @@
+name: burgerpix
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-burgerpix}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-burgerpix}
+      POSTGRES_DB: ${POSTGRES_DB:-burgerpix}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      # Dentro do Docker o banco é o serviço "db", não localhost.
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-burgerpix};Username=${POSTGRES_USER:-burgerpix};Password=${POSTGRES_PASSWORD:-burgerpix}
+      Cors__Origins: http://localhost:3000
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "5080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
