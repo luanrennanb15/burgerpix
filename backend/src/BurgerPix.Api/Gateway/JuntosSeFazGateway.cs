@@ -153,7 +153,7 @@ public sealed class JuntosSeFazGateway(HttpClient http, ILogger<JuntosSeFazGatew
             logger.LogWarning("{Message}", message);
         }
 
-        return new GatewayException(kind, message, status, errorCode);
+        return new GatewayException(kind, message, status);
     }
 
     private static GatewayCharge ToCharge(JuntosSeFazResource resource)

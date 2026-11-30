@@ -26,13 +26,11 @@ public sealed class GatewayException(
     GatewayErrorKind kind,
     string technicalMessage,
     int? httpStatus = null,
-    string? gatewayErrorCode = null,
     Exception? inner = null)
     : Exception(technicalMessage, inner)
 {
     public GatewayErrorKind Kind { get; } = kind;
     public int? HttpStatus { get; } = httpStatus;
-    public string? GatewayErrorCode { get; } = gatewayErrorCode;
 
     public string UserMessage => Kind switch
     {
