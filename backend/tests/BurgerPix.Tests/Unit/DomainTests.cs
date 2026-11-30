@@ -113,3 +113,38 @@ public class PricingRulesTests
         Assert.Matches("^BP-[A-HJ-NP-Z2-9]{6}$", code);
     }
 }
+
+public class UserLockoutTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Fifth_wrong_password_locks_for_fifteen_minutes()
+    {
+        var user = new User();
+
+        for (var i = 1; i < User.MaxFailedLoginAttempts; i++)
+        {
+            Assert.False(user.RegisterFailedLogin(Now));
+        }
+
+        Assert.True(user.RegisterFailedLogin(Now));
+        Assert.True(user.IsLockedOut(Now.AddMinutes(14)));
+        Assert.False(user.IsLockedOut(Now.AddMinutes(15)));
+        Assert.Equal(0, user.FailedLoginAttempts);
+    }
+
+    [Fact]
+    public void Successful_login_clears_counter_and_lock()
+    {
+        var user = new User { FailedLoginAttempts = 3, LockoutEndsAt = Now.AddMinutes(5) };
+
+        user.RegisterSuccessfulLogin();
+
+        Assert.Equal(0, user.FailedLoginAttempts);
+        Assert.Null(user.LockoutEndsAt);
+    }
+
+    [Fact]
+    public void New_users_are_customers() => Assert.Equal(UserRole.Customer, new User().Role);
+}

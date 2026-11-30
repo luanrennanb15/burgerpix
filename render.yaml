@@ -29,6 +29,10 @@ services:
         sync: false # ex.: https://burgerpix-web.onrender.com
       - key: Gateway__WebhookPublicUrl
         sync: false # ex.: https://burgerpix-api.onrender.com/api/webhooks/juntosefaz
+      - key: Operator__Email
+        sync: false # conta de operador criada ao subir a API
+      - key: Operator__Password
+        sync: false # mínimo de 12 caracteres
 
   - type: web
     name: burgerpix-web

@@ -24,6 +24,8 @@ namespace BurgerPix.Tests.Integration;
 public sealed class BurgerPixApiFactory : WebApplicationFactory<Program>
 {
     public const string WebhookSecret = "segredo-de-webhook-dos-testes";
+    public const string OperatorEmail = "operador@burgerpix.test";
+    public const string OperatorPassword = "senha-do-operador-123";
 
     private readonly string _databaseName = "burgerpix-tests-" + Guid.NewGuid();
 
@@ -53,6 +55,8 @@ public sealed class BurgerPixApiFactory : WebApplicationFactory<Program>
             ["Payments:PixExpirationMinutes"] = "15",
             ["RateLimiting:AuthPerMinute"] = "1000",
             ["RateLimiting:PaymentsPerMinute"] = "1000",
+            ["Operator:Email"] = OperatorEmail,
+            ["Operator:Password"] = OperatorPassword,
         }));
 
         builder.ConfigureTestServices(services =>
@@ -65,6 +69,18 @@ public sealed class BurgerPixApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
         });
+    }
+
+    /// <summary>HttpClient autenticado com a conta de operador criada na inicialização.</summary>
+    public async Task<HttpClient> CreateOperatorClientAsync()
+    {
+        var client = CreateClient();
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = OperatorEmail, password = OperatorPassword });
+        response.EnsureSuccessStatusCode();
+
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>(Json);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
+        return client;
     }
 
     /// <summary>Cria um usuário novo e devolve um HttpClient já autenticado com o token dele.</summary>

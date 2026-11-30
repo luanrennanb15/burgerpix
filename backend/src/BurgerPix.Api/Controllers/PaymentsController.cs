@@ -3,11 +3,10 @@ using BurgerPix.Api.Contracts;
 using BurgerPix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace BurgerPix.Api.Controllers;
 
-/// <summary>Consulta e simulação de pagamentos.</summary>
+/// <summary>Consulta de pagamentos do usuário logado.</summary>
 [ApiController]
 [Route("api/payments")]
 [Produces("application/json")]
@@ -26,17 +25,4 @@ public sealed class PaymentsController(PaymentService paymentService) : Controll
         [FromQuery] bool sync = false,
         CancellationToken cancellationToken = default) =>
         Ok(await paymentService.GetAsync(User.GetUserId(), id, sync, cancellationToken));
-
-    /// <summary>Simula o resultado do Pix no staging do gateway (approve, decline ou expire).</summary>
-    /// <remarks>Só funciona com <c>Gateway__EnableSimulation=true</c> e para pagamentos pendentes.</remarks>
-    [HttpPost("{id:guid}/simulate")]
-    [EnableRateLimiting(RateLimitPolicies.Payments)]
-    [ProducesResponseType<PaymentResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<PaymentResponse>> Simulate(
-        Guid id,
-        SimulatePaymentRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await paymentService.SimulateAsync(User.GetUserId(), id, request.Action!.Value, cancellationToken));
 }

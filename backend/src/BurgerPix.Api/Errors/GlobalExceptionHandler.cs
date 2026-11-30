@@ -21,7 +21,12 @@ public sealed class GlobalExceptionHandler(
             NotFoundException e => Problem(StatusCodes.Status404NotFound, "Não encontrado", e.Message),
             BusinessRuleException e => Problem(StatusCodes.Status409Conflict, "Operação não permitida", e.Message),
             FeatureDisabledException e => Problem(StatusCodes.Status403Forbidden, "Funcionalidade desativada", e.Message),
-            AuthException e => Problem(e.StatusCode, e.StatusCode == 401 ? "Não autorizado" : "Conflito", e.Message),
+            AuthException e => Problem(e.StatusCode, e.StatusCode switch
+            {
+                StatusCodes.Status401Unauthorized => "Não autorizado",
+                StatusCodes.Status423Locked => "Conta bloqueada temporariamente",
+                _ => "Conflito",
+            }, e.Message),
             DomainValidationException e => Validation(e.Field, e.Message),
             GatewayException e => Problem(GatewayStatus(e.Kind), "Falha no gateway de pagamento", e.UserMessage),
             DbUpdateConcurrencyException => Problem(

@@ -39,6 +39,18 @@ public sealed class SimulatePaymentRequest
     public SimulationAction? Action { get; init; }
 }
 
+/// <summary>Linha da lista de pagamentos do painel do operador.</summary>
+public sealed record OperatorPaymentResponse(
+    Guid Id,
+    Guid OrderId,
+    string OrderCode,
+    string CustomerName,
+    decimal Amount,
+    PaymentStatus Status,
+    string? GatewayId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset ExpiresAt);
+
 public sealed record WebhookAckResponse(string Result, string? Detail = null);
 
 public sealed record AppConfigResponse(bool SimulationEnabled, string GatewayName, string GatewayEnvironment, int PixExpirationMinutes);
