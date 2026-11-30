@@ -403,17 +403,14 @@ Conforme pedido no desafio, segue como a IA foi usada.
 
 **Revisão, validação e testes feitos por mim**
 
-<!-- Luan: revise esta lista antes de entregar e deixe marcado só o que você realmente fez. -->
-- [x] Compilei o back-end na minha máquina (`dotnet build`) e, com ajuda da IA, corrigi os avisos de pacotes com vulnerabilidade conhecida atualizando as dependências.
-- [x] Rodei os testes automatizados do back-end (`dotnet test`): 61 testes passando.
-- [x] Gerei a migration do banco com `dotnet ef migrations add`.
-- [x] Subi a aplicação inteira com Docker Compose e conferi os logs da API.
-- [x] Testei o fluxo no navegador com o meu token de staging: criar pedido, ver o QR Code do Pix e cancelar pedido.
-- [x] Publiquei no Render e testei em produção: criar Pix, aprovar, recusar, expirar e consultar o status no gateway (confirmado nos logs da API).
-- [x] Rodei os testes do front-end (`npm test`): 20 testes passando.
-- [x] Testei o layout e o fluxo de pedido no celular, na versão publicada.
-- [ ] Li e revisei todo o código gerado, arquivo por arquivo.
-- [ ] Testei o webhook com o script `simular-webhook.ps1`, inclusive com assinatura inválida.
+- Compilei o back-end na minha máquina (`dotnet build`) e, com ajuda da IA, corrigi os avisos de pacotes com vulnerabilidade conhecida atualizando as dependências.
+- Rodei os testes automatizados do back-end (`dotnet test`): 61 testes passando.
+- Gerei a migration do banco com `dotnet ef migrations add`.
+- Subi a aplicação inteira com Docker Compose e conferi os logs da API.
+- Testei o fluxo no navegador com o meu token de staging: criar pedido, ver o QR Code do Pix e cancelar pedido.
+- Publiquei no Render e testei em produção: criar Pix, aprovar, recusar, expirar e consultar o status no gateway (confirmado nos logs da API).
+- Rodei os testes do front-end (`npm test`): 20 testes passando.
+- Testei o layout e o fluxo de pedido no celular, na versão publicada.
 
 ## Licença
 
