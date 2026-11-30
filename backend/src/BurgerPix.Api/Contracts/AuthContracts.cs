@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using BurgerPix.Api.Domain;
 
 namespace BurgerPix.Api.Contracts;
 
@@ -30,6 +29,6 @@ public sealed class LoginRequest
     public string Password { get; init; } = string.Empty;
 }
 
-public sealed record UserResponse(Guid Id, string Name, string Email, UserRole Role);
+public sealed record UserResponse(Guid Id, string Name, string Email);
 
 public sealed record AuthResponse(string Token, DateTimeOffset ExpiresAt, UserResponse User);

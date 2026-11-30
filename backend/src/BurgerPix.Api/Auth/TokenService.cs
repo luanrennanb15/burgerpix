@@ -31,7 +31,6 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(JwtRegisteredClaimNames.Name, user.Name),
-                new Claim(AuthPolicies.RoleClaim, AuthPolicies.RoleName(user.Role)),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             ]),
             SigningCredentials = new SigningCredentials(CreateKey(jwt.Secret), SecurityAlgorithms.HmacSha256),

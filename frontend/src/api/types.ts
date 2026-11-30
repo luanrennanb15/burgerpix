@@ -19,7 +19,6 @@ export type PaymentEventSource =
   | 'expirationJob'
   | 'customer'
 export type SimulationAction = 'approve' | 'decline' | 'expire'
-export type UserRole = 'customer' | 'operator'
 
 export interface Product {
   id: number
@@ -34,8 +33,6 @@ export interface User {
   id: string
   name: string
   email: string
-  /** Sessões antigas (salvas antes dos papéis existirem) podem não ter o campo. */
-  role?: UserRole
 }
 
 export interface AuthResponse {
@@ -95,19 +92,6 @@ export interface Order {
   items: OrderItem[]
   currentPayment: Payment | null
   payments: Payment[]
-}
-
-/** Linha do painel do operador. */
-export interface OperatorPayment {
-  id: string
-  orderId: string
-  orderCode: string
-  customerName: string
-  amount: number
-  status: PaymentStatus
-  gatewayId: string | null
-  createdAt: string
-  expiresAt: string
 }
 
 export interface OrderSummary {

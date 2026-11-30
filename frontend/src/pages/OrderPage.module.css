@@ -148,8 +148,14 @@
   font-stretch: 112%;
 }
 
-.sandbox :global(.btn) {
+.sandbox :global(.link-button) {
   justify-self: start;
+}
+
+.sandboxButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .history h2 {

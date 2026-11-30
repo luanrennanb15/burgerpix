@@ -6,8 +6,8 @@ namespace BurgerPix.Api.Infrastructure;
 public static class DatabaseInitializer
 {
     /// <summary>
-    /// Aplica as migrations pendentes ao subir a API (cria as tabelas e o cardápio inicial)
-    /// e garante a conta de operador. Nos testes automatizados o banco é em memória, então só cria o schema.
+    /// Aplica as migrations pendentes ao subir a API (cria as tabelas e o cardápio inicial).
+    /// Nos testes automatizados o banco é em memória, então só cria o schema.
     /// </summary>
     public static async Task InitializeAsync(WebApplication app)
     {
@@ -18,18 +18,17 @@ public static class DatabaseInitializer
         if (!db.Database.IsRelational())
         {
             await db.Database.EnsureCreatedAsync();
-        }
-        else if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
-        {
-            // O MigrateAsync só aplica as migrations que ainda não rodaram (é seguro chamar a cada inicialização).
-            await db.Database.MigrateAsync();
-            logger.LogInformation("Banco de dados atualizado (migrations aplicadas)");
-        }
-        else
-        {
-            logger.LogInformation("Migrations automáticas desativadas (Database__MigrateOnStartup=false)");
+            return;
         }
 
-        await OperatorSeeder.EnsureOperatorAsync(scope.ServiceProvider, logger);
+        if (!app.Configuration.GetValue("Database:MigrateOnStartup", true))
+        {
+            logger.LogInformation("Migrations automáticas desativadas (Database__MigrateOnStartup=false)");
+            return;
+        }
+
+        // O MigrateAsync só aplica as migrations que ainda não rodaram (é seguro chamar a cada inicialização).
+        await db.Database.MigrateAsync();
+        logger.LogInformation("Banco de dados atualizado (migrations aplicadas)");
     }
 }

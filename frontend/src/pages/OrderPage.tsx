@@ -5,8 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ApiError, errorMessage } from '../api/client'
 import { api } from '../api/endpoints'
-import type { Order, Payment, PaymentStatus } from '../api/types'
-import { useAuth } from '../auth/useAuth'
+import type { Order, Payment, PaymentStatus, SimulationAction } from '../api/types'
 import { EmptyState, ErrorState, Loading } from '../components/common'
 import { StampArea, Ticket, TicketHead, TicketLines, TicketRule, TicketTotals } from '../components/Ticket'
 import { useCountdown } from '../hooks/useCountdown'
@@ -27,7 +26,6 @@ export function OrderPage() {
     refetchInterval: (query) => (query.state.data?.currentPayment?.status === 'pending' ? POLL_INTERVAL_MS : false),
   })
   const config = useQuery({ queryKey: ['config'], queryFn: api.config, staleTime: Infinity })
-  const { user } = useAuth()
 
   const animateStamp = useStatusChangeFeedback(order.data?.currentPayment?.status)
 
@@ -78,9 +76,12 @@ export function OrderPage() {
         <div className={styles.actionsArea}>
           <OrderActions order={data} onUpdated={updateOrder} />
         </div>
-        {config.data?.simulationEnabled && isPending && (
+        {config.data?.simulationEnabled && isPending && payment.gatewayId && (
           <div className={styles.sandboxArea}>
-            <TestEnvironmentNote isOperator={user?.role === 'operator'} />
+            <SandboxPanel
+              payment={payment}
+              onDone={() => queryClient.invalidateQueries({ queryKey: ['order', orderId] })}
+            />
           </div>
         )}
         <div className={styles.historyArea}>
@@ -307,21 +308,45 @@ function OrderActions({ order, onUpdated }: { order: Order; onUpdated: (order: O
   )
 }
 
-/** Explica por que o Pix não pode ser pago aqui e quem faz o papel do banco no ambiente de testes. */
-function TestEnvironmentNote({ isOperator }: { isOperator: boolean }) {
+function SandboxPanel({ payment, onDone }: { payment: Payment; onDone: () => void }) {
+  const simulate = useMutation({
+    mutationFn: (action: SimulationAction) => api.simulatePayment(payment.id, action),
+    onSuccess: onDone,
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const sync = useMutation({
+    mutationFn: () => api.syncPayment(payment.id),
+    onSuccess: (result) => {
+      onDone()
+      toast.info(`Consulta feita no gateway: ${paymentStatusInfo[result.status].label.toLowerCase()}.`)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const busy = simulate.isPending || sync.isPending
+
   return (
     <section className={styles.sandbox} aria-labelledby="sandbox-title">
       <h2 id="sandbox-title">Ambiente de testes</h2>
       <p>
-        Este Pix foi gerado no staging do Juntos Se Faz e não pode ser pago por um banco de verdade. Para seguir o
-        fluxo, um <strong>operador da loja</strong> faz o papel do banco: aprova, recusa ou expira o pagamento no Painel
-        do operador. Esta página se atualiza sozinha quando isso acontecer.
+        Este Pix foi gerado no staging do Juntos Se Faz e não pode ser pago de verdade. Escolha qual resposta o gateway
+        deve dar:
       </p>
-      {isOperator && (
-        <Link to="/operador" className="btn btn--ghost">
-          Abrir o Painel do operador
-        </Link>
-      )}
+      <div className={styles.sandboxButtons}>
+        <button type="button" className="btn btn--success" disabled={busy} onClick={() => simulate.mutate('approve')}>
+          Aprovar pagamento
+        </button>
+        <button type="button" className="btn btn--danger" disabled={busy} onClick={() => simulate.mutate('decline')}>
+          Recusar pagamento
+        </button>
+        <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => simulate.mutate('expire')}>
+          Expirar Pix
+        </button>
+      </div>
+      <button type="button" className="link-button" disabled={busy} onClick={() => sync.mutate()}>
+        {sync.isPending ? 'Consultando…' : 'Consultar status no gateway'}
+      </button>
     </section>
   )
 }
