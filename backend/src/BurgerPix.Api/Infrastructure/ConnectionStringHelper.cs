@@ -1,3 +1,5 @@
+using Npgsql;
+
 namespace BurgerPix.Api.Infrastructure;
 
 public static class ConnectionStringHelper
@@ -10,19 +12,21 @@ public static class ConnectionStringHelper
     public static string Resolve(IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Default");
-        if (!string.IsNullOrWhiteSpace(connectionString))
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
-            return connectionString;
+            var databaseUrl = configuration["DATABASE_URL"];
+            connectionString = !string.IsNullOrWhiteSpace(databaseUrl)
+                ? FromDatabaseUrl(databaseUrl)
+                : throw new InvalidOperationException(
+                    "Configure ConnectionStrings__Default (ou DATABASE_URL) com os dados do PostgreSQL.");
         }
 
-        var databaseUrl = configuration["DATABASE_URL"];
-        if (!string.IsNullOrWhiteSpace(databaseUrl))
+        // Não usamos autenticação Kerberos/GSS. Desligar evita que o driver tente carregar a
+        // biblioteca libgssapi (ausente no container) e escreva um erro falso no log ao conectar.
+        return new NpgsqlConnectionStringBuilder(connectionString)
         {
-            return FromDatabaseUrl(databaseUrl);
-        }
-
-        throw new InvalidOperationException(
-            "Configure ConnectionStrings__Default (ou DATABASE_URL) com os dados do PostgreSQL.");
+            GssEncryptionMode = GssEncryptionMode.Disable,
+        }.ConnectionString;
     }
 
     public static string FromDatabaseUrl(string databaseUrl)

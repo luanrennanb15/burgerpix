@@ -27,11 +27,8 @@ public static class DatabaseInitializer
             return;
         }
 
-        var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
-        if (pending.Count > 0)
-        {
-            logger.LogInformation("Aplicando {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
-            await db.Database.MigrateAsync();
-        }
+        // O MigrateAsync só aplica as migrations que ainda não rodaram (é seguro chamar a cada inicialização).
+        await db.Database.MigrateAsync();
+        logger.LogInformation("Banco de dados atualizado (migrations aplicadas)");
     }
 }
